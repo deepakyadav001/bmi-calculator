@@ -1,0 +1,14 @@
+digraph G { rankdir=LR; fontname="Helvetica"; node [fontname="Helvetica"]; edge [fontname="Helvetica", fontsize=10];
+ user [shape=box, label="User\n(actor)"];
+ subgraph cluster_s { label="BMI Calculator system"; style=rounded;
+  uc1 [shape=ellipse,label="Enter weight and height"];
+  uc2 [shape=ellipse,label="Calculate BMI and category"];
+  uc3 [shape=ellipse,label="View result on scale"];
+  uc4 [shape=ellipse,label="View recent calculations"];
+  uc5 [shape=ellipse,label="Validate input"];
+  uc6 [shape=ellipse,label="Store record in DynamoDB"]; }
+ user -> uc1; user -> uc3; user -> uc4;
+ uc1 -> uc2 [style=dashed,label="<<include>>"];
+ uc2 -> uc5 [style=dashed,label="<<include>>"];
+ uc2 -> uc6 [style=dashed,label="<<include>>"];
+}

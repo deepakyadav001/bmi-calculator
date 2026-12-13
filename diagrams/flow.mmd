@@ -1,0 +1,17 @@
+flowchart TD
+    S([Start]) --> I[/Read weight and height/]
+    I --> V{Positive numbers and within range?}
+    V -- No --> E[Return 400 error] --> X([End])
+    V -- Yes --> C[bmi = weight / height squared, 1 d.p.]
+    C --> Q{bmi < 18.5?}
+    Q -- Yes --> U[Underweight]
+    Q -- No --> N{bmi < 25?}
+    N -- Yes --> NW[Normal weight]
+    N -- No --> O{bmi < 30?}
+    O -- Yes --> OW[Overweight]
+    O -- No --> OB[Obese]
+    U --> R[Save to DynamoDB and return JSON]
+    NW --> R
+    OW --> R
+    OB --> R
+    R --> X

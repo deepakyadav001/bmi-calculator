@@ -1,0 +1,12 @@
+digraph G { rankdir=LR; fontname="Helvetica"; node [fontname="Helvetica", shape=box, style="rounded,filled", fillcolor="#eef3ff"]; edge [fontname="Helvetica", fontsize=10];
+ b [label="Web browser\n(user)"];
+ s3 [label="Amazon S3\nstatic website\nindex.html", fillcolor="#e8f7ee"];
+ subgraph cluster_eb { label="AWS Elastic Beanstalk environment (PaaS)"; style=rounded;
+   ec2 [label="Amazon EC2 instance\nNode.js + Express\nBMI REST API", fillcolor="#fff3e0"]; }
+ ddb [label="Amazon DynamoDB\ntable BMIRecords", fillcolor="#fde8e8"];
+ gh [label="GitHub\nsource repository", fillcolor="#f0f0f0"];
+ b -> s3 [label="1. load page (HTTP)"];
+ b -> ec2 [label="2. GET /api/bmi (JSON)"];
+ ec2 -> ddb [label="3. PutItem / Scan\n(AWS SDK)"];
+ gh -> ec2 [label="zip upload and deploy", style=dashed];
+}

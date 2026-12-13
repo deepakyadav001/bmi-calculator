@@ -1,0 +1,22 @@
+sequenceDiagram
+    actor U as User
+    participant C as Web client (S3)
+    participant A as BMI API (Beanstalk/EC2)
+    participant D as DynamoDB
+    U->>C: enter weight and height
+    C->>A: GET /api/bmi?weight=80&height=1.8
+    A->>A: validate input
+    alt invalid input
+        A-->>C: 400 {error}
+        C-->>U: show error message
+    else valid input
+        A->>A: bmi = weight / height^2, classify
+        A->>D: PutItem (id, createdAt, weight, height, bmi, category)
+        D-->>A: success
+        A-->>C: 200 {bmi, category}
+        C->>A: GET /api/history
+        A->>D: Scan (latest 10)
+        D-->>A: items
+        A-->>C: JSON list
+        C-->>U: show BMI, scale and history
+    end

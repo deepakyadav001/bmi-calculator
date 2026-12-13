@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BMI Calculator</title>
+<style>
+  :root {
+    --bg: #f4f6fb;
+    --card: #ffffff;
+    --text: #1c2333;
+    --muted: #6b7489;
+    --line: #e3e7f0;
+    --accent: #4f6df5;
+    --under: #4aa3ff;
+    --normal: #2fb67c;
+    --over: #f5a524;
+    --obese: #ef5b5b;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#0f1320; --card:#181d2e; --text:#eef1f8; --muted:#98a1b8; --line:#2a3148; }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px;
+    background: var(--bg); color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  .card {
+    width: 100%; max-width: 420px; background: var(--card);
+    border-radius: 20px; padding: 32px 28px;
+    box-shadow: 0 10px 40px rgba(30,40,80,.10);
+  }
+  h1 { margin: 0 0 4px; font-size: 1.5rem; }
+  .sub { margin: 0 0 24px; color: var(--muted); font-size: .92rem; }
+
+  .toggle { display: grid; grid-template-columns: 1fr 1fr; background: var(--bg); border-radius: 12px; padding: 4px; margin-bottom: 20px; }
+  .toggle button {
+    border: 0; background: none; padding: 9px; border-radius: 9px; cursor: pointer;
+    font: inherit; font-weight: 600; color: var(--muted); transition: .2s;
+  }
+  .toggle button[aria-pressed="true"] { background: var(--card); color: var(--accent); box-shadow: 0 1px 4px rgba(0,0,0,.12); }
+
+  .field { margin-bottom: 16px; }
+  label { display: block; font-size: .85rem; font-weight: 600; margin-bottom: 6px; color: var(--muted); }
+  .row { display: flex; gap: 10px; }
+  .input {
+    position: relative; flex: 1;
+  }
+  input {
+    width: 100%; padding: 13px 40px 13px 14px; font: inherit; font-size: 1.05rem;
+    color: var(--text); background: var(--bg); border: 2px solid transparent; border-radius: 12px; outline: none; transition: .2s;
+  }
+  input:focus { border-color: var(--accent); background: var(--card); }
+  input.bad { border-color: var(--obese); }
+  .unit { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: .85rem; pointer-events: none; }
+  .hidden { display: none !important; }
+  .error { color: var(--obese); font-size: .82rem; min-height: 1.1em; margin: 0 0 8px; }
+
+  .actions { display: flex; gap: 10px; }
+  .btn-main {
+    flex: 1; padding: 14px; border: 0; border-radius: 12px; cursor: pointer;
+    background: var(--accent); color: #fff; font: inherit; font-weight: 600; font-size: 1rem; transition: .15s;
+  }
+  .btn-main:hover { filter: brightness(1.08); }
+  .btn-ghost { padding: 14px 18px; border: 0; border-radius: 12px; background: var(--bg); color: var(--muted); font: inherit; font-weight: 600; cursor: pointer; }
+  .btn-ghost:hover { color: var(--text); }
+  button:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 50%, transparent); outline-offset: 2px; }
+
+  .result { margin-top: 26px; padding-top: 24px; border-top: 1px solid var(--line); text-align: center; }
+  .result[hidden] { display: none; }
+  .bmi { font-size: 3.4rem; font-weight: 700; line-height: 1; }
+  .cat { display: inline-block; margin-top: 10px; padding: 5px 14px; border-radius: 99px; font-weight: 600; font-size: .9rem; color: #fff; }
+
+  .scale { position: relative; margin: 28px 0 8px; height: 10px; border-radius: 99px; display: flex; overflow: visible; }
+  .scale span:nth-child(1) { flex: 6.5; background: var(--under); border-radius: 99px 0 0 99px; }
+  .scale span:nth-child(2) { flex: 6.5; background: var(--normal); }
+  .scale span:nth-child(3) { flex: 5;   background: var(--over); }
+  .scale span:nth-child(4) { flex: 10;  background: var(--obese); border-radius: 0 99px 99px 0; }
+  .marker {
+    position: absolute; top: -5px; width: 4px; height: 20px; border-radius: 2px;
+    background: var(--text); transform: translateX(-50%); transition: left .5s cubic-bezier(.2,.8,.2,1);
+    box-shadow: 0 0 0 3px var(--card);
+  }
+  .ticks { display: flex; font-size: .72rem; color: var(--muted); position: relative; height: 16px; }
+  .ticks i { position: absolute; transform: translateX(-50%); font-style: normal; }
+
+  .info { margin-top: 18px; color: var(--muted); font-size: .9rem; line-height: 1.5; }
+  .info b { color: var(--text); }
+  .note { margin: 22px 0 0; font-size: .75rem; color: var(--muted); text-align: center; }
+</style>
+</head>
+<body>
+<main class="card">
+  <h1>BMI Calculator</h1>
+  <p class="sub">Enter your height and weight.</p>
+
+  <div class="toggle" role="group" aria-label="Units">
+    <button type="button" id="uMetric" aria-pressed="true">Metric</button>
+    <button type="button" id="uImp" aria-pressed="false">Imperial</button>
+  </div>
+
+  <form id="form" novalidate>
+    <div class="field">
+      <label for="h1" id="hLabel">Height</label>
+      <div class="row">
+        <div class="input"><input id="h1" type="number" inputmode="decimal" step="any" min="0" placeholder="170" autocomplete="off"><span class="unit" id="h1u">cm</span></div>
+        <div class="input hidden" id="h2wrap"><input id="h2" type="number" inputmode="decimal" step="any" min="0" placeholder="7" aria-label="Height inches" autocomplete="off"><span class="unit">in</span></div>
+      </div>
+    </div>
+    <div class="field">
+      <label for="w">Weight</label>
+      <div class="input"><input id="w" type="number" inputmode="decimal" step="any" min="0" placeholder="65" autocomplete="off"><span class="unit" id="wu">kg</span></div>
+    </div>
+    <p class="error" id="err" role="alert"></p>
+    <div class="actions">
+      <button class="btn-main" type="submit">Calculate</button>
+      <button class="btn-ghost" type="button" id="reset">Reset</button>
+    </div>
+  </form>
+
+  <section class="result" id="result" hidden aria-live="polite">
+    <div class="bmi" id="bmi">0</div>
+    <div class="cat" id="cat"></div>
+    <div class="scale"><span></span><span></span><span></span><span></span><div class="marker" id="marker"></div></div>
+    <div class="ticks" id="ticks"></div>
+    <p class="info" id="info"></p>
+  </section>
+
+  <p class="note">BMI is a general screening tool for adults, not a diagnosis. It doesn’t account for muscle mass, age or body composition.</p>
+</main>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  let imperial = false;
+
+  const cats = [
+    { max: 18.5, name: "Underweight", color: "var(--under)" },
+    { max: 25,   name: "Healthy weight", color: "var(--normal)" },
+    { max: 30,   name: "Overweight", color: "var(--over)" },
+    { max: Infinity, name: "Obese", color: "var(--obese)" },
+  ];
+  const MIN = 10, MAX = 40; // scale range
+
+  // scale segment flex: 6.5 / 6.5 / 5 / 10 => 28 total => maps 12..40
+  const SCALE_MIN = 12, SCALE_MAX = 40;
+  const pct = b => Math.min(100, Math.max(0, (b - SCALE_MIN) / (SCALE_MAX - SCALE_MIN) * 100));
+
+  // ticks
+  [18.5, 25, 30].forEach(v => {
+    const i = document.createElement("i");
+    i.textContent = v; i.style.left = pct(v) + "%";
+    $("ticks").appendChild(i);
+  });
+
+  function setUnits(imp) {
+    imperial = imp;
+    $("uMetric").setAttribute("aria-pressed", !imp);
+    $("uImp").setAttribute("aria-pressed", imp);
+    $("h2wrap").classList.toggle("hidden", !imp);
+    $("h1u").textContent = imp ? "ft" : "cm";
+    $("wu").textContent = imp ? "lb" : "kg";
+    $("h1").placeholder = imp ? "5" : "170";
+    $("w").placeholder = imp ? "145" : "65";
+    $("h1").setAttribute("aria-label", imp ? "Height feet" : "Height centimetres");
+    clear();
+  }
+
+  function clear() {
+    $("result").hidden = true;
+    $("err").textContent = "";
+    document.querySelectorAll("input").forEach(i => i.classList.remove("bad"));
+  }
+
+  const fmt = (n, d = 1) => n.toFixed(d).replace(/\.0$/, "");
+
+  function calculate(e) {
+    e.preventDefault();
+    clear();
+    const h1 = parseFloat($("h1").value);
+    const h2 = parseFloat($("h2").value) || 0;
+    const w = parseFloat($("w").value);
+
+    let heightM, weightKg;
+    if (imperial) {
+      heightM = (h1 * 12 + h2) * 0.0254;
+      weightKg = w * 0.45359237;
+    } else {
+      heightM = h1 / 100;
+      weightKg = w;
+    }
+
+    const bad = [];
+    if (!(heightM >= 0.5 && heightM <= 2.8) || isNaN(h1)) bad.push("h1");
+    if (!(weightKg >= 2 && weightKg <= 500) || isNaN(w)) bad.push("w");
+    if (imperial && (h2 < 0 || h2 >= 12)) bad.push("h2");
+    if (bad.length) {
+      bad.forEach(id => $(id).classList.add("bad"));
+      $("err").textContent = imperial && bad.includes("h2") && bad.length === 1
+        ? "Inches must be between 0 and 11."
+        : "Please enter a realistic height and weight.";
+      $(bad[0]).focus();
+      return;
+    }
+
+    const bmi = weightKg / (heightM * heightM);
+    const cat = cats.find(c => bmi < c.max);
+
+    $("bmi").textContent = bmi.toFixed(1);
+    $("cat").textContent = cat.name;
+    $("cat").style.background = cat.color;
+    $("bmi").style.color = cat.color;
+    $("marker").style.left = pct(bmi) + "%";
+
+    // healthy range for this height
+    const lo = 18.5 * heightM * heightM, hi = 24.9 * heightM * heightM;
+    const range = imperial
+      ? `${fmt(lo / 0.45359237, 0)}–${fmt(hi / 0.45359237, 0)} lb`
+      : `${fmt(lo)}–${fmt(hi)} kg`;
+    let msg = `A healthy weight for your height is about <b>${range}</b>.`;
+    if (bmi < 18.5 || bmi >= 25) {
+      const target = bmi < 18.5 ? lo : hi;
+      const diff = Math.abs(weightKg - target);
+      const d = imperial ? `${fmt(diff / 0.45359237, 0)} lb` : `${fmt(diff)} kg`;
+      msg += ` That’s roughly <b>${d}</b> ${bmi < 18.5 ? "to gain" : "to lose"} to reach the ${bmi < 18.5 ? "low" : "high"} end of that range.`;
+    }
+    $("info").innerHTML = msg;
+
+    $("result").hidden = false;
+    // animate marker from 0
+    $("marker").style.transition = "none";
+    $("marker").style.left = "0%";
+    void $("marker").offsetWidth;
+    $("marker").style.transition = "";
+    $("marker").style.left = pct(bmi) + "%";
+  }
+
+  $("form").addEventListener("submit", calculate);
+  $("reset").addEventListener("click", () => {
+    $("form").reset(); clear(); $("h1").focus();
+  });
+  $("uMetric").addEventListener("click", () => { if (imperial) { $("form").reset(); setUnits(false); } });
+  $("uImp").addEventListener("click", () => { if (!imperial) { $("form").reset(); setUnits(true); } });
+  document.querySelectorAll("input").forEach(i => i.addEventListener("input", () => { i.classList.remove("bad"); $("err").textContent = ""; }));
+})();
+</script>
+</body>
+</html>
