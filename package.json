@@ -1,7 +1,7 @@
 {
   "name": "bmi-calculator",
   "version": "1.0.0",
-  "description": "BMI calculator REST API on AWS Elastic Beanstalk (EC2) with DynamoDB, client on S3",
+  "description": "BMI calculator REST API: AWS Elastic Beanstalk + DynamoDB, or Docker + Kubernetes (kind) via Terraform",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
@@ -13,6 +13,7 @@
   "dependencies": {
     "@aws-sdk/client-dynamodb": "^3.600.0",
     "@aws-sdk/lib-dynamodb": "^3.600.0",
+    "@azure/data-tables": "^13.2.2",
     "cors": "^2.8.5",
     "express": "^4.19.2"
   }

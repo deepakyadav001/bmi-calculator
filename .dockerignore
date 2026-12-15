@@ -1,0 +1,12 @@
+.git
+node_modules
+npm-debug.log
+Dockerfile
+.dockerignore
+k8s
+terraform
+diagrams
+client
+index.html
+*.zip
+*.md

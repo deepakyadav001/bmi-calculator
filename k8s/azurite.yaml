@@ -1,0 +1,41 @@
+# Azurite = local Azure Table Storage emulator, used as the app's database
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: azurite
+  namespace: bmi
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: azurite }
+  template:
+    metadata:
+      labels: { app: azurite }
+    spec:
+      containers:
+        - name: azurite
+          image: mcr.microsoft.com/azure-storage/azurite:latest
+          command: ["azurite-table", "--tableHost", "0.0.0.0", "--tablePort", "10002", "--location", "/data", "--skipApiVersionCheck"]
+          ports:
+            - containerPort: 10002
+          volumeMounts:
+            - name: data
+              mountPath: /data
+          readinessProbe:
+            tcpSocket: { port: 10002 }
+            initialDelaySeconds: 2
+            periodSeconds: 5
+      volumes:
+        - name: data
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: azurite
+  namespace: bmi
+spec:
+  selector: { app: azurite }
+  ports:
+    - port: 10002
+      targetPort: 10002
